@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: linkvero-signalling
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build --workspace=@linkvero/shared && npm run build --workspace=@linkvero/security && npm run build --workspace=@linkvero/signalling-server
+    startCommand: node apps/signalling-server/dist/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LINKVERO_AUTH_SECRET
+        generateValue: true

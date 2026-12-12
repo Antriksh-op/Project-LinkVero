@@ -1,0 +1,26 @@
+{
+  "name": "linkvero",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LinkVero — Connect. Control. Collaborate. Secure remote desktop and collaboration software.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:desktop": "npm run dev --workspace=@linkvero/desktop",
+    "dev:signalling": "npm run dev --workspace=@linkvero/signalling-server",
+    "build": "npm run build --workspace=@linkvero/shared && npm run build --workspace=@linkvero/security && npm run build --workspace=@linkvero/signalling-server && npm run build --workspace=@linkvero/desktop",
+    "typecheck": "npm run typecheck --workspace=@linkvero/shared && npm run typecheck --workspace=@linkvero/security && npm run typecheck --workspace=@linkvero/signalling-server && npm run typecheck --workspace=@linkvero/desktop",
+    "test": "npm run test --workspace=@linkvero/security && npm run test --workspace=@linkvero/signalling-server",
+    "package:win": "npm run build && npm run package:win --workspace=@linkvero/desktop"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true
+  }
+}
