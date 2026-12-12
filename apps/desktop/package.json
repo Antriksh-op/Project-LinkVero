@@ -1,6 +1,8 @@
 {
   "name": "@linkvero/desktop",
   "version": "0.1.0",
+  "description": "LinkVero — Connect. Control. Collaborate.",
+  "author": "LinkVero",
   "private": true,
   "main": "dist-electron/main.js",
   "scripts": {
@@ -13,6 +15,7 @@
   "build": {
     "appId": "com.linkvero.desktop",
     "productName": "LinkVero",
+    "electronVersion": "33.4.11",
     "directories": {
       "output": "release"
     },
@@ -43,7 +46,7 @@
     "@types/react-dom": "^18.3.5",
     "@types/ws": "^8.5.13",
     "@vitejs/plugin-react": "^4.3.4",
-    "electron": "^33.2.1",
+    "electron": "33.4.11",
     "electron-builder": "^25.1.8",
     "typescript": "^5.7.2",
     "vite": "^6.0.3"

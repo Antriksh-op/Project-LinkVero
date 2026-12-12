@@ -87,16 +87,21 @@ export async function loginWithOAuthProvider(
         }
       });
 
-      server.listen(0, '127.0.0.1', () => {
-        const addr = server.address();
-        const port = typeof addr === 'object' && addr ? addr.port : 0;
-        const cbUri = `http://127.0.0.1:${port}/auth/callback`;
-        const authUrl =
-          provider === 'google'
-            ? `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(cbUri)}&response_type=code&scope=openid%20email%20profile&code_challenge=${codeChallenge}&code_challenge_method=S256`
-            : `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(cbUri)}&scope=read:user%20user:email&code_challenge=${codeChallenge}&code_challenge_method=S256`;
-        void shell.openExternal(authUrl);
-      });
+      const startListening = (portToTry: number) => {
+        server.listen(portToTry, '127.0.0.1', () => {
+          const addr = server.address();
+          const port = typeof addr === 'object' && addr ? addr.port : 0;
+          const cbUri = `http://127.0.0.1:${port}/auth/callback`;
+          const authUrl =
+            provider === 'google'
+              ? `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(cbUri)}&response_type=code&scope=openid%20email%20profile&code_challenge=${codeChallenge}&code_challenge_method=S256`
+              : `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(cbUri)}&scope=read:user%20user:email&code_challenge=${codeChallenge}&code_challenge_method=S256`;
+          void shell.openExternal(authUrl);
+        });
+      };
+
+      server.on('error', () => startListening(0));
+      startListening(43821);
 
       setTimeout(() => {
         server.close();

@@ -92,15 +92,15 @@ export const DEFAULT_SETTINGS: LinkVeroSettings = {
     maxPayloadSizeKb: 512,
   },
   network: {
-    signallingServerUrl: 'ws://localhost:8443',
+    signallingServerUrl: 'wss://linkvero-signalling.onrender.com',
     stunServers: ['stun:stun.l.google.com:19302'],
     turnServerUrl: '',
     preferDirectP2P: true,
     reconnectAttempts: 5,
   },
   auth: {
-    googleClientId: '',
-    githubClientId: '',
+    googleClientId: '653160696537-mgjkkh8a1k771boc5i9s7faj45ojop2g.apps.googleusercontent.com',
+    githubClientId: 'Ov23libAVZYwF6iokCYD',
   },
   devices: {
     autoRefreshPresence: true,
