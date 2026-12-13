@@ -24,9 +24,11 @@ export interface SignallingEvents {
 
 export class SignallingClient {
   private ws: WebSocket | null = null;
-  private serverUrl = 'ws://localhost:8443';
+  private serverUrl = 'wss://linkvero-signalling.onrender.com';
   private authenticated = false;
   private lastError: string | null = null;
+  private reconnectTimer: NodeJS.Timeout | null = null;
+  private intentionalDisconnect = false;
 
   constructor(
     private readonly getIdentity: () => {
@@ -39,6 +41,7 @@ export class SignallingClient {
   public connect(serverUrl: string): void {
     this.serverUrl = serverUrl;
     this.disconnect();
+    this.intentionalDisconnect = false;
 
     try {
       const ws = new WebSocket(serverUrl);
@@ -68,27 +71,53 @@ export class SignallingClient {
       ws.on('close', () => {
         this.authenticated = false;
         this.emitDiagnostics();
+        this.scheduleReconnect();
       });
 
       ws.on('error', (err) => {
         this.authenticated = false;
         this.lastError = err.message || 'Signalling connection failed';
         this.emitDiagnostics();
+        this.scheduleReconnect();
       });
     } catch (err) {
       this.authenticated = false;
       this.lastError = err instanceof Error ? err.message : 'Unable to connect to signalling server';
       this.emitDiagnostics();
+      this.scheduleReconnect();
     }
   }
 
-  public disconnect(): void {
-    if (this.ws) {
-      this.ws.removeAllListeners();
-      if (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING) {
-        this.ws.close();
+  private scheduleReconnect(): void {
+    if (this.intentionalDisconnect || this.reconnectTimer) return;
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      if (!this.intentionalDisconnect && !this.authenticated) {
+        this.connect(this.serverUrl);
       }
+    }, 5000);
+  }
+
+  public disconnect(): void {
+    this.intentionalDisconnect = true;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.ws) {
+      const oldWs = this.ws;
       this.ws = null;
+      oldWs.removeAllListeners();
+      oldWs.on('error', () => {});
+      try {
+        if (oldWs.readyState === WebSocket.OPEN) {
+          oldWs.close();
+        } else if (oldWs.readyState === WebSocket.CONNECTING) {
+          oldWs.terminate();
+        }
+      } catch {
+        // Ignore close/terminate errors during teardown
+      }
     }
     this.authenticated = false;
   }
