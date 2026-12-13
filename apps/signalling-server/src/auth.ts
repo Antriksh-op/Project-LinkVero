@@ -115,9 +115,15 @@ export class AuthService {
           ...(clientSecret ? { client_secret: clientSecret } : {}),
         }),
       });
-      const tokenJson = (await tokenRes.json()) as { access_token?: string; error_description?: string };
+      const tokenJson = (await tokenRes.json()) as {
+        access_token?: string;
+        error?: string;
+        error_description?: string;
+      };
       if (!tokenRes.ok || !tokenJson.access_token) {
-        throw new Error(tokenJson.error_description || 'Google token exchange failed.');
+        throw new Error(
+          tokenJson.error_description || tokenJson.error || 'Google token exchange failed.',
+        );
       }
 
       const profileRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
@@ -154,9 +160,15 @@ export class AuthService {
         code_verifier: input.codeVerifier,
       }),
     });
-    const tokenJson = (await tokenRes.json()) as { access_token?: string; error_description?: string };
+    const tokenJson = (await tokenRes.json()) as {
+      access_token?: string;
+      error?: string;
+      error_description?: string;
+    };
     if (!tokenRes.ok || !tokenJson.access_token) {
-      throw new Error(tokenJson.error_description || 'GitHub token exchange failed.');
+      throw new Error(
+        tokenJson.error_description || tokenJson.error || 'GitHub token exchange failed.',
+      );
     }
 
     const profileRes = await fetch('https://api.github.com/user', {

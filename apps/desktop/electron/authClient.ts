@@ -73,6 +73,8 @@ export async function loginWithOAuthProvider(
         }
         const authCode = url.searchParams.get('code');
         const err = url.searchParams.get('error');
+        const addr = server.address();
+        const port = typeof addr === 'object' && addr ? addr.port : 0;
         res.writeHead(200, { 'Content-Type': 'text/html' });
         res.end(
           '<html><body style="font-family:sans-serif;background:#090d16;color:#f8fafc;display:grid;place-items:center;height:100vh"><div><h2>LinkVero Sign-In Complete</h2><p>You can close this browser tab and return to LinkVero.</p></div></body></html>',
@@ -81,8 +83,6 @@ export async function loginWithOAuthProvider(
         if (err || !authCode) {
           reject(new Error(err || 'OAuth authorization was cancelled.'));
         } else {
-          const addr = server.address();
-          const port = typeof addr === 'object' && addr ? addr.port : 0;
           resolve({ code: authCode, redirectUri: `http://127.0.0.1:${port}/auth/callback` });
         }
       });
