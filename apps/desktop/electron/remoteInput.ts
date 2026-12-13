@@ -36,8 +36,9 @@ function resolveVirtualKey(key: string): number | null {
 }
 
 /**
- * Windows-first remote input injector using a persistent PowerShell + User32.dll
- * helper process. Respects OS security boundaries (cannot bypass UAC).
+ * Windows-first remote input injector using a compiled C# stdin loop inside PowerShell.
+ * Uses logical display bounds (matching non-DPI-aware SetCursorPos) for accurate placement
+ * and avoids per-event PowerShell parsing overhead for instant cursor response.
  */
 export class WindowsRemoteInputInjector {
   private ps: ChildProcessByStdio<Writable, null, null> | null = null;
@@ -46,12 +47,7 @@ export class WindowsRemoteInputInjector {
     if (process.platform !== 'win32') return null;
     if (this.ps && !this.ps.killed) return this.ps;
 
-    const ps = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-Command', '-'], {
-      stdio: ['pipe', 'ignore', 'ignore'],
-      windowsHide: true,
-    });
-
-    ps.stdin.write(`
+    const script = `
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
@@ -59,9 +55,31 @@ public class LVInput {
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, int dx, int dy, int dwData, UIntPtr dwExtraInfo);
   [DllImport("user32.dll")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+  public static void RunLoop() {
+    string line;
+    while ((line = Console.ReadLine()) != null) {
+      var p = line.Split(' ');
+      if (p.Length < 2) continue;
+      if (p[0] == "M" && p.Length == 3) {
+        SetCursorPos(int.Parse(p[1]), int.Parse(p[2]));
+      } else if (p[0] == "C" && p.Length == 2) {
+        mouse_event(uint.Parse(p[1]), 0, 0, 0, UIntPtr.Zero);
+      } else if (p[0] == "W" && p.Length == 2) {
+        mouse_event(0x0800, 0, 0, int.Parse(p[1]), UIntPtr.Zero);
+      } else if (p[0] == "K" && p.Length == 3) {
+        keybd_event(byte.Parse(p[1]), 0, uint.Parse(p[2]), UIntPtr.Zero);
+      }
+    }
+  }
 }
 "@
-\n`);
+[LVInput]::RunLoop()
+`;
+    const encoded = Buffer.from(script, 'utf16le').toString('base64');
+    const ps = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-EncodedCommand', encoded], {
+      stdio: ['pipe', 'ignore', 'ignore'],
+      windowsHide: true,
+    });
 
     ps.on('exit', () => {
       if (this.ps === ps) this.ps = null;
@@ -75,13 +93,13 @@ public class LVInput {
     if (!ps) return;
 
     const primary = screen.getPrimaryDisplay();
-    const width = Math.round(primary.bounds.width * primary.scaleFactor);
-    const height = Math.round(primary.bounds.height * primary.scaleFactor);
+    const width = primary.bounds.width;
+    const height = primary.bounds.height;
 
     if (ev.kind === 'mouse_move') {
       const px = Math.max(0, Math.min(width - 1, Math.round(ev.x * width)));
       const py = Math.max(0, Math.min(height - 1, Math.round(ev.y * height)));
-      ps.stdin.write(`[LVInput]::SetCursorPos(${px}, ${py}) | Out-Null\n`);
+      ps.stdin.write(`M ${px} ${py}\n`);
     } else if (ev.kind === 'mouse_click') {
       const flag =
         ev.button === 'left'
@@ -95,15 +113,15 @@ public class LVInput {
             : ev.action === 'down'
               ? 0x0020
               : 0x0040;
-      ps.stdin.write(`[LVInput]::mouse_event(${flag}, 0, 0, 0, [UIntPtr]::Zero)\n`);
+      ps.stdin.write(`C ${flag}\n`);
     } else if (ev.kind === 'mouse_scroll') {
       const wheel = Math.round(-ev.deltaY);
-      ps.stdin.write(`[LVInput]::mouse_event(0x0800, 0, 0, ${wheel}, [UIntPtr]::Zero)\n`);
+      ps.stdin.write(`W ${wheel}\n`);
     } else if (ev.kind === 'key') {
       const vk = resolveVirtualKey(ev.key);
       if (vk === null) return;
       const flags = ev.action === 'up' ? 0x0002 : 0x0000;
-      ps.stdin.write(`[LVInput]::keybd_event(${vk}, 0, ${flags}, [UIntPtr]::Zero)\n`);
+      ps.stdin.write(`K ${vk} ${flags}\n`);
     }
   }
 

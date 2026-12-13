@@ -1,6 +1,45 @@
 import React, { useState } from 'react';
 import { Save, RotateCcw } from 'lucide-react';
-import { AccessMode, type LinkVeroSettings } from '@linkvero/shared';
+import { AccessMode, type LinkVeroSettings, type LinkVeroTheme } from '@linkvero/shared';
+
+const THEME_OPTIONS: Array<{
+  id: LinkVeroTheme;
+  label: string;
+  preview: string;
+}> = [
+  {
+    id: 'liquid-obsidian',
+    label: 'Obsidian Glass',
+    preview: 'linear-gradient(135deg, #1e1b4b 0%, #050811 100%)',
+  },
+  {
+    id: 'liquid-sapphire',
+    label: 'Sapphire Glass',
+    preview: 'linear-gradient(135deg, #0369a1 0%, #040b16 100%)',
+  },
+  {
+    id: 'liquid-emerald',
+    label: 'Emerald Glass',
+    preview: 'linear-gradient(135deg, #047857 0%, #04100d 100%)',
+  },
+  {
+    id: 'obsidian-gold',
+    label: 'Black & Gold',
+    preview: 'linear-gradient(135deg, #d4af37 0%, #000000 100%)',
+  },
+  {
+    id: 'dark',
+    label: 'Midnight Pro',
+    preview: '#090d16',
+  },
+  {
+    id: 'light',
+    label: 'Clean Light',
+    preview: '#f1f5f9',
+  },
+];
+
+const ACCENT_PRESETS = ['#6366f1', '#0ea5e9', '#10b981', '#8b5cf6', '#f43f5e', '#d4af37'];
 import { Button, Card, Input, Select, Toggle } from '../design-system/components';
 
 type SettingsSection =
@@ -112,25 +151,110 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 6 }}>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>
                   Interface Theme
                 </label>
-                <Select
-                  value={draft.general.theme}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      general: {
-                        ...draft.general,
-                        theme: e.target.value as 'liquid-glass' | 'dark' | 'light',
-                      },
-                    })
-                  }
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                    gap: 10,
+                  }}
                 >
-                  <option value="liquid-glass">Liquid Glass (Dark)</option>
-                  <option value="dark">Midnight Pro (Solid Dark)</option>
-                  <option value="light">Clean Light</option>
-                </Select>
+                  {THEME_OPTIONS.map((t) => {
+                    const selected = draft.general.theme === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() =>
+                          setDraft({
+                            ...draft,
+                            general: { ...draft.general, theme: t.id },
+                          })
+                        }
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          padding: 10,
+                          borderRadius: 'var(--lv-radius-sm)',
+                          border: selected
+                            ? '2px solid var(--lv-accent)'
+                            : '1px solid var(--lv-border-strong)',
+                          background: 'var(--lv-bg-subtle)',
+                          color: 'var(--lv-text-primary)',
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                          fontSize: 12,
+                          fontWeight: selected ? 600 : 500,
+                          textAlign: 'left',
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: 22,
+                            height: 22,
+                            borderRadius: 6,
+                            background: t.preview,
+                            border: '1px solid rgba(255,255,255,0.25)',
+                            flexShrink: 0,
+                          }}
+                        />
+                        <span>{t.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>
+                  Accent Color
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  {ACCENT_PRESETS.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          general: { ...draft.general, accentColor: hex },
+                        })
+                      }
+                      style={{
+                        width: 26,
+                        height: 26,
+                        borderRadius: '50%',
+                        background: hex,
+                        border:
+                          draft.general.accentColor === hex
+                            ? '2px solid #ffffff'
+                            : '1px solid rgba(255,255,255,0.2)',
+                        cursor: 'pointer',
+                      }}
+                      title={hex}
+                    />
+                  ))}
+                  <input
+                    type="color"
+                    value={draft.general.accentColor || '#6366f1'}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        general: { ...draft.general, accentColor: e.target.value },
+                      })
+                    }
+                    style={{
+                      width: 32,
+                      height: 28,
+                      border: 'none',
+                      background: 'transparent',
+                      cursor: 'pointer',
+                    }}
+                    title="Custom Accent Color"
+                  />
+                </div>
               </div>
               <Toggle
                 checked={draft.general.minimizeToTray}
@@ -263,6 +387,28 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   <option value={15}>15 FPS</option>
                   <option value={30}>30 FPS</option>
                   <option value={60}>60 FPS</option>
+                </Select>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 6 }}>
+                  Remote Viewport Cursor
+                </label>
+                <Select
+                  value={draft.display.remoteCursor ?? 'default'}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      display: {
+                        ...draft.display,
+                        remoteCursor: e.target.value as 'default' | 'crosshair' | 'pointer' | 'none',
+                      },
+                    })
+                  }
+                >
+                  <option value="default">Standard Arrow</option>
+                  <option value="crosshair">Precision Crosshair (+)</option>
+                  <option value="pointer">Pointer Hand</option>
+                  <option value="none">Hidden (Use Remote Cursor Only)</option>
                 </Select>
               </div>
             </div>

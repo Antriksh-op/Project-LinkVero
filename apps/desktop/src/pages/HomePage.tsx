@@ -104,11 +104,29 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Badge tone={diagnostics?.signallingConnected ? 'success' : 'warning'}>
-            <StatusDot status={diagnostics?.signallingConnected ? 'online' : 'warning'} />
+          <Badge
+            tone={
+              diagnostics?.signallingConnected
+                ? 'success'
+                : diagnostics?.signallingConnecting
+                  ? 'accent'
+                  : 'warning'
+            }
+          >
+            <StatusDot
+              status={
+                diagnostics?.signallingConnected
+                  ? 'online'
+                  : diagnostics?.signallingConnecting
+                    ? 'unknown'
+                    : 'warning'
+              }
+            />
             {diagnostics?.signallingConnected
               ? 'Signalling Connected'
-              : 'Signalling Offline'}
+              : diagnostics?.signallingConnecting
+                ? 'Connecting...'
+                : 'Signalling Offline'}
           </Badge>
           <Button variant="secondary" size="sm" onClick={() => void onReconnectSignalling()}>
             <RefreshCw size={13} /> Retry
@@ -196,9 +214,17 @@ export const HomePage: React.FC<HomePageProps> = ({
               </Button>
             </div>
             {!diagnostics?.signallingConnected && (
-              <div style={{ fontSize: 12, color: 'var(--lv-warning)' }}>
-                Signalling server is offline ({diagnostics?.signallingServerUrl}). Start{' '}
-                <code>@linkvero/signalling-server</code> to route connection requests.
+              <div
+                style={{
+                  fontSize: 12,
+                  color: diagnostics?.signallingConnecting
+                    ? 'var(--lv-text-muted)'
+                    : 'var(--lv-warning)',
+                }}
+              >
+                {diagnostics?.signallingConnecting
+                  ? 'Connecting to LinkVero network...'
+                  : 'Unable to reach signalling server. Retrying automatically...'}
               </div>
             )}
           </form>

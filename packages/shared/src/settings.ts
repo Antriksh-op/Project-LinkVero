@@ -1,12 +1,21 @@
 import { AccessMode } from './permissions.js';
 import type { DisplaySettings } from './session.js';
 
+export type LinkVeroTheme =
+  | 'liquid-obsidian'
+  | 'liquid-sapphire'
+  | 'liquid-emerald'
+  | 'obsidian-gold'
+  | 'dark'
+  | 'light';
+
 export interface LinkVeroSettings {
   general: {
     deviceName: string;
     launchOnStartup: boolean;
     minimizeToTray: boolean;
-    theme: 'liquid-glass' | 'dark' | 'light';
+    theme: LinkVeroTheme;
+    accentColor: string;
   };
   security: {
     defaultIncomingMode: AccessMode;
@@ -21,7 +30,9 @@ export interface LinkVeroSettings {
     hideDesktopWallpaperDuringSession: boolean;
     allowScreenCapturePreview: boolean;
   };
-  display: DisplaySettings;
+  display: DisplaySettings & {
+    remoteCursor?: 'default' | 'crosshair' | 'pointer' | 'none';
+  };
   audio: {
     microphoneEnabledByDefault: boolean;
     selectedInputDeviceId: string | null;
@@ -57,7 +68,8 @@ export const DEFAULT_SETTINGS: LinkVeroSettings = {
     deviceName: 'My Workstation',
     launchOnStartup: false,
     minimizeToTray: true,
-    theme: 'liquid-glass',
+    theme: 'liquid-obsidian',
+    accentColor: '#6366f1',
   },
   security: {
     defaultIncomingMode: AccessMode.VIEW_ONLY,
@@ -77,6 +89,7 @@ export const DEFAULT_SETTINGS: LinkVeroSettings = {
     frameRate: 30,
     quality: 'balanced',
     selectedMonitorId: null,
+    remoteCursor: 'default',
   },
   audio: {
     microphoneEnabledByDefault: false,

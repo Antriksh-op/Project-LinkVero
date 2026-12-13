@@ -105,6 +105,14 @@ export class LocalStore {
       const parsed = JSON.parse(
         fs.readFileSync(this.settingsPath, 'utf8'),
       ) as Partial<LinkVeroSettings>;
+      const parsedNetwork = { ...DEFAULT_SETTINGS.network, ...parsed.network };
+      if (
+        !process.env.LINKVERO_LOCAL_DEV &&
+        (parsedNetwork.signallingServerUrl === 'ws://localhost:8443' ||
+          parsedNetwork.signallingServerUrl === 'ws://127.0.0.1:8443')
+      ) {
+        parsedNetwork.signallingServerUrl = DEFAULT_SETTINGS.network.signallingServerUrl;
+      }
       return {
         general: { ...DEFAULT_SETTINGS.general, ...parsed.general },
         security: { ...DEFAULT_SETTINGS.security, ...parsed.security },
@@ -112,7 +120,7 @@ export class LocalStore {
         display: { ...DEFAULT_SETTINGS.display, ...parsed.display },
         audio: { ...DEFAULT_SETTINGS.audio, ...parsed.audio },
         clipboard: { ...DEFAULT_SETTINGS.clipboard, ...parsed.clipboard },
-        network: { ...DEFAULT_SETTINGS.network, ...parsed.network },
+        network: parsedNetwork,
         auth: { ...DEFAULT_SETTINGS.auth, ...parsed.auth },
         devices: { ...DEFAULT_SETTINGS.devices, ...parsed.devices },
       };

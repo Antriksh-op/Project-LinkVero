@@ -33,6 +33,7 @@ interface RemoteAccessPageProps {
   peerStats?: Record<string, PeerStatsSnapshot>;
   remoteStreams?: Record<string, MediaStream>;
   remoteAudioStreams?: Record<string, MediaStream>;
+  remoteCursor?: 'default' | 'crosshair' | 'pointer' | 'none';
   chatMessages?: Record<string, ChatMessage[]>;
   onStartScreenShare?: (sessionId: string, sourceId: string) => Promise<void>;
   onSendRemoteInput?: (
@@ -58,6 +59,7 @@ export const RemoteAccessPage: React.FC<RemoteAccessPageProps> = ({
   peerStats = {},
   remoteStreams = {},
   remoteAudioStreams = {},
+  remoteCursor = 'default',
   chatMessages = {},
   onStartScreenShare,
   onSendRemoteInput,
@@ -85,7 +87,9 @@ export const RemoteAccessPage: React.FC<RemoteAccessPageProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const lastMoveSentRef = useRef<number>(0);
 
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [displays, setDisplays] = useState<DisplayInfo[]>([]);
   const [sharingMode, setSharingMode] = useState<SharingMode>(SharingMode.ENTIRE_DESKTOP);
   const [sources, setSources] = useState<ScreenSourceInfo[]>([]);
@@ -102,8 +106,18 @@ export const RemoteAccessPage: React.FC<RemoteAccessPageProps> = ({
   }, [remoteStream]);
 
   useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(document.fullscreenElement === viewportRef.current);
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  useEffect(() => {
     if (audioRef.current && remoteAudio) {
       audioRef.current.srcObject = remoteAudio;
+      audioRef.current.volume = 1.0;
+      void audioRef.current.play().catch(() => {});
     }
   }, [remoteAudio]);
 
@@ -183,6 +197,11 @@ export const RemoteAccessPage: React.FC<RemoteAccessPageProps> = ({
             {activeStats?.e2eeActive && (
               <Badge tone="success">
                 <Lock size={11} /> E2EE Verified
+              </Badge>
+            )}
+            {remoteAudio && (
+              <Badge tone="success">
+                <Mic size={11} /> Voice Receiving
               </Badge>
             )}
             <Select
@@ -346,14 +365,37 @@ export const RemoteAccessPage: React.FC<RemoteAccessPageProps> = ({
                   ref={videoRef}
                   autoPlay
                   playsInline
-                  style={{ width: '100%', maxHeight: 540, display: 'block', cursor: 'crosshair' }}
+                  style={{
+                    width: '100%',
+                    height: isFullscreen ? '100vh' : 'auto',
+                    maxHeight: isFullscreen ? 'none' : 540,
+                    objectFit: 'contain',
+                    display: 'block',
+                    cursor: remoteCursor,
+                  }}
                   onMouseMove={(e) => {
                     if (activeSession.permissions.mode === AccessMode.VIEW_ONLY) return;
-                    const rect = e.currentTarget.getBoundingClientRect();
+                    const now = performance.now();
+                    if (now - lastMoveSentRef.current < 25) return;
+                    lastMoveSentRef.current = now;
+
+                    const video = e.currentTarget;
+                    const rect = video.getBoundingClientRect();
+                    const vw = video.videoWidth || rect.width;
+                    const vh = video.videoHeight || rect.height;
+                    const scale = Math.min(rect.width / vw, rect.height / vh);
+                    const renderedW = vw * scale;
+                    const renderedH = vh * scale;
+                    const offsetX = (rect.width - renderedW) / 2;
+                    const offsetY = (rect.height - renderedH) / 2;
+                    const nx = (e.clientX - rect.left - offsetX) / renderedW;
+                    const ny = (e.clientY - rect.top - offsetY) / renderedH;
+                    if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+
                     onSendRemoteInput?.(activeSession.sessionId, {
                       kind: 'mouse_move',
-                      x: (e.clientX - rect.left) / rect.width,
-                      y: (e.clientY - rect.top) / rect.height,
+                      x: nx,
+                      y: ny,
                     });
                   }}
                   onMouseDown={(e) => {

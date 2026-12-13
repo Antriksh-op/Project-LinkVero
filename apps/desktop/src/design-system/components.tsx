@@ -231,7 +231,17 @@ export const Toggle: React.FC<{
   label: string;
   description?: string;
 }> = ({ checked, onChange, label, description }) => (
-  <label
+  <div
+    onClick={() => onChange(!checked)}
+    role="switch"
+    aria-checked={checked}
+    tabIndex={0}
+    onKeyDown={(e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        onChange(!checked);
+      }
+    }}
     style={{
       display: 'flex',
       alignItems: 'center',
@@ -239,6 +249,7 @@ export const Toggle: React.FC<{
       gap: 16,
       padding: '10px 0',
       cursor: 'pointer',
+      userSelect: 'none',
     }}
   >
     <div>
@@ -249,13 +260,37 @@ export const Toggle: React.FC<{
         </div>
       )}
     </div>
-    <input
-      type="checkbox"
-      checked={checked}
-      onChange={(e) => onChange(e.target.checked)}
-      style={{ width: 17, height: 17, accentColor: 'var(--lv-accent)', cursor: 'pointer' }}
-    />
-  </label>
+    <div
+      style={{
+        position: 'relative',
+        width: 44,
+        height: 24,
+        borderRadius: 999,
+        flexShrink: 0,
+        background: checked ? 'var(--lv-accent)' : 'var(--lv-bg-hover)',
+        border: '1px solid var(--lv-border-strong)',
+        boxShadow: checked
+          ? 'inset 0 1px 0 rgba(255,255,255,0.28), 0 2px 10px rgba(0,0,0,0.25)'
+          : 'inset 0 1px 2px rgba(0,0,0,0.3)',
+        transition: 'background-color 180ms ease',
+      }}
+    >
+      <div
+        style={{
+          position: 'absolute',
+          top: 2,
+          left: 2,
+          width: 18,
+          height: 18,
+          borderRadius: '50%',
+          background: '#ffffff',
+          boxShadow: '0 2px 6px rgba(0,0,0,0.35)',
+          transform: checked ? 'translateX(20px)' : 'translateX(0px)',
+          transition: 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+      />
+    </div>
+  </div>
 );
 
 export const EmptyState: React.FC<{

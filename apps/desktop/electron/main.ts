@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { app, BrowserWindow, clipboard, desktopCapturer, ipcMain, Menu, screen } from 'electron';
+import { app, BrowserWindow, clipboard, desktopCapturer, ipcMain, Menu, screen, session } from 'electron';
 import {
   AccessMode,
   Capability,
@@ -314,6 +314,9 @@ function registerIpcHandlers(): void {
 }
 
 app.whenReady().then(() => {
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+    callback(permission === 'media' || permission === 'fullscreen');
+  });
   store = new LocalStore();
   identityRecord = store.getOrCreateIdentity();
 

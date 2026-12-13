@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { FolderSync, Upload, X } from 'lucide-react';
+import { FolderSync, Upload, X, Download } from 'lucide-react';
 import type { FileTransferItem } from '@linkvero/shared';
 import { Badge, Button, Card, EmptyState } from '../design-system/components';
 
@@ -88,6 +88,20 @@ export const FileTransferPage: React.FC<FileTransferPageProps> = ({
                     <Badge tone={t.status === 'completed' ? 'success' : 'accent'}>
                       {t.status}
                     </Badge>
+                    {t.status === 'completed' && t.downloadUrl && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          const a = document.createElement('a');
+                          a.href = t.downloadUrl!;
+                          a.download = t.fileName;
+                          a.click();
+                        }}
+                      >
+                        <Download size={13} /> Download
+                      </Button>
+                    )}
                     {t.status === 'in_progress' && (
                       <Button
                         size="sm"

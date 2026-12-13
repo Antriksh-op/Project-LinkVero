@@ -26,6 +26,7 @@ export class SignallingClient {
   private ws: WebSocket | null = null;
   private serverUrl = 'wss://linkvero-signalling.onrender.com';
   private authenticated = false;
+  private connecting = false;
   private lastError: string | null = null;
   private reconnectTimer: NodeJS.Timeout | null = null;
   private intentionalDisconnect = false;
@@ -42,6 +43,8 @@ export class SignallingClient {
     this.serverUrl = serverUrl;
     this.disconnect();
     this.intentionalDisconnect = false;
+    this.connecting = true;
+    this.emitDiagnostics();
 
     try {
       const ws = new WebSocket(serverUrl);
@@ -70,18 +73,21 @@ export class SignallingClient {
 
       ws.on('close', () => {
         this.authenticated = false;
+        this.connecting = false;
         this.emitDiagnostics();
         this.scheduleReconnect();
       });
 
       ws.on('error', (err) => {
         this.authenticated = false;
+        this.connecting = false;
         this.lastError = err.message || 'Signalling connection failed';
         this.emitDiagnostics();
         this.scheduleReconnect();
       });
     } catch (err) {
       this.authenticated = false;
+      this.connecting = false;
       this.lastError = err instanceof Error ? err.message : 'Unable to connect to signalling server';
       this.emitDiagnostics();
       this.scheduleReconnect();
@@ -120,11 +126,13 @@ export class SignallingClient {
       }
     }
     this.authenticated = false;
+    this.connecting = false;
   }
 
   public getDiagnostics(): NetworkDiagnostics {
     return {
       signallingConnected: this.authenticated,
+      signallingConnecting: this.connecting,
       signallingServerUrl: this.serverUrl,
       latencyMs: this.authenticated ? 1 : null,
       packetLossPercent: null,
@@ -217,12 +225,14 @@ export class SignallingClient {
       }
       case 'auth_verified': {
         this.authenticated = true;
+        this.connecting = false;
         this.lastError = null;
         this.emitDiagnostics();
         break;
       }
       case 'auth_failed': {
         this.authenticated = false;
+        this.connecting = false;
         this.lastError = msg.reason;
         this.emitDiagnostics();
         this.events.onError('AUTH_FAILED', msg.reason);

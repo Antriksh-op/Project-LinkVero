@@ -80,11 +80,12 @@ export class WebRtcPeerManager {
     this.peers.set(session.sessionId, managed);
 
     pc.ontrack = (event) => {
-      const stream = event.streams[0] ?? new MediaStream([event.track]);
+      const stream = new MediaStream([event.track]);
       if (event.track.kind === 'audio') {
+        event.track.enabled = true;
         this.onRemoteAudioStream?.(session.sessionId, stream);
       } else {
-        this.onRemoteStream(session.sessionId, stream);
+        this.onRemoteStream(session.sessionId, event.streams[0] ?? stream);
       }
     };
 
@@ -140,6 +141,9 @@ export class WebRtcPeerManager {
 
     const { pc } = managed;
     if (msg.payload.kind === 'offer') {
+      if (pc.signalingState !== 'stable') {
+        await pc.setLocalDescription({ type: 'rollback' });
+      }
       await pc.setRemoteDescription(new RTCSessionDescription(msg.payload.data as RTCSessionDescriptionInit));
       for (const candidate of managed.pendingIceCandidates) {
         await pc.addIceCandidate(new RTCIceCandidate(candidate));
@@ -451,15 +455,15 @@ export class WebRtcPeerManager {
           const entry = this.incomingFileBuffers.get(data.transferId);
           if (!entry) return;
           this.incomingFileBuffers.delete(data.transferId);
-          entry.item.status = 'completed';
-          this.onFileTransferUpdate?.({ ...entry.item });
           const blob = new Blob(entry.chunks as BlobPart[]);
           const url = URL.createObjectURL(blob);
+          entry.item.status = 'completed';
+          entry.item.downloadUrl = url;
+          this.onFileTransferUpdate?.({ ...entry.item });
           const a = document.createElement('a');
           a.href = url;
           a.download = entry.item.fileName;
           a.click();
-          URL.revokeObjectURL(url);
         }
       } catch {
         // Ignore malformed control payload

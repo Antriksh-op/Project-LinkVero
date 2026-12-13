@@ -43,6 +43,7 @@ export interface FileTransferItem {
   bytesTransferred: number;
   direction: 'send' | 'receive';
   status: 'queued' | 'in_progress' | 'completed' | 'cancelled' | 'failed';
+  downloadUrl?: string;
   error?: string;
 }
 

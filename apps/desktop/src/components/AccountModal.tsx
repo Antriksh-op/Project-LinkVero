@@ -4,11 +4,13 @@ import type { AuthSession } from '@linkvero/shared';
 import { Button, Input } from '../design-system/components';
 
 interface AccountModalProps {
+  required?: boolean;
   onClose: () => void;
   onAuthenticated: (session: AuthSession) => void;
 }
 
 export const AccountModal: React.FC<AccountModalProps> = ({
+  required = false,
   onClose,
   onAuthenticated,
 }) => {
@@ -88,17 +90,28 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             marginBottom: 16,
           }}
         >
-          <div>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
-              {mode === 'login' ? 'Sign In to LinkVero' : 'Create LinkVero Account'}
-            </h2>
-            <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--lv-text-muted)' }}>
-              Sync your Device Book and profile across all your computers.
-            </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <img
+              src="./linkvero-logo.jpg"
+              alt="LinkVero"
+              style={{ width: 36, height: 36, borderRadius: 10, objectFit: 'cover' }}
+            />
+            <div>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+                {mode === 'login' ? 'Sign In to LinkVero' : 'Create LinkVero Account'}
+              </h2>
+              <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--lv-text-muted)' }}>
+                {required
+                  ? 'Sign in once to link your devices and access LinkVero.'
+                  : 'Sync your Device Book and profile across all your computers.'}
+              </p>
+            </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            <X size={16} />
-          </Button>
+          {!required && (
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              <X size={16} />
+            </Button>
+          )}
         </div>
 
         <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>

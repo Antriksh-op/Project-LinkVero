@@ -14,6 +14,7 @@ export interface SavedDevice {
 
 export interface NetworkDiagnostics {
   signallingConnected: boolean;
+  signallingConnecting?: boolean;
   signallingServerUrl: string;
   latencyMs: number | null;
   packetLossPercent: number | null;
