@@ -10,7 +10,8 @@
     "dev:electron": "tsc -p tsconfig.electron.json && electron .",
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.electron.json && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
-    "package:win": "npm run build && electron-builder --win"
+    "package:win": "npm run build && electron-builder --win",
+    "package:mac": "npm run build && electron-builder --mac"
   },
   "build": {
     "appId": "com.linkvero.desktop",
@@ -30,6 +31,30 @@
         "portable"
       ],
       "icon": "public/linkvero-logo.jpg"
+    },
+    "mac": {
+      "category": "public.app-category.utilities",
+      "icon": "public/linkvero-logo.jpg",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "LinkVero uses your microphone for optional voice calls during remote sessions.",
+        "NSScreenCaptureUsageDescription": "LinkVero requires screen recording permission to share your screen with authorized peers."
+      }
     }
   },
   "dependencies": {
