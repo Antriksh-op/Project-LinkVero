@@ -34,7 +34,7 @@
     },
     "mac": {
       "category": "public.app-category.utilities",
-      "icon": "public/linkvero-logo.jpg",
+      "icon": "public/linkvero-logo.png",
       "target": [
         {
           "target": "dmg",
