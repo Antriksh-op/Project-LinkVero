@@ -14,7 +14,11 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: rm -f package-lock.json && npm install --include=dev
+        run: rm -f package-lock.json && npm install --include=dev --force
+      - name: Ensure macOS app-builder permissions
+        run: |
+          ls -la node_modules/app-builder-bin/mac || true
+          chmod +x node_modules/app-builder-bin/mac/* || true
       - name: Build packages
         run: npm run build
       - name: Package macOS DMG & ZIP
