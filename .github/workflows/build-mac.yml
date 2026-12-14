@@ -21,12 +21,13 @@ jobs:
       - name: Build all packages
         run: npm run build
 
-      - name: Materialize workspace packages for Electron packager
+      - name: Materialize workspace & hoisted dependencies for Electron packager
         run: |
           mkdir -p apps/desktop/node_modules/@linkvero
-          rm -rf apps/desktop/node_modules/@linkvero/shared apps/desktop/node_modules/@linkvero/security
+          rm -rf apps/desktop/node_modules/@linkvero/shared apps/desktop/node_modules/@linkvero/security apps/desktop/node_modules/ws
           cp -R packages/shared apps/desktop/node_modules/@linkvero/shared
           cp -R packages/security apps/desktop/node_modules/@linkvero/security
+          cp -R node_modules/ws apps/desktop/node_modules/ws
 
       - name: Generate macOS .icns icon from LinkVero logo
         run: |
@@ -38,7 +39,7 @@ jobs:
           done
           iconutil -c icns /tmp/LinkVero.iconset -o /tmp/LinkVero.icns
 
-      - name: Package macOS .app & .dmg (arm64 + x64)
+      - name: Package macOS .app, ad-hoc sign, & create .dmg (arm64 + x64)
         working-directory: apps/desktop
         run: |
           npx --yes @electron/packager . LinkVero \
@@ -53,6 +54,9 @@ jobs:
             --ignore="^/src($|/)" \
             --ignore="^/electron($|/)" \
             --ignore="^/release($|/)"
+
+          codesign --force --deep --sign - "release/LinkVero-darwin-arm64/LinkVero.app"
+          codesign --force --deep --sign - "release/LinkVero-darwin-x64/LinkVero.app"
 
           hdiutil create -volname "LinkVero" -srcfolder "release/LinkVero-darwin-arm64/LinkVero.app" -ov -format UDZO "release/LinkVero-0.1.0-arm64.dmg"
           hdiutil create -volname "LinkVero" -srcfolder "release/LinkVero-darwin-x64/LinkVero.app" -ov -format UDZO "release/LinkVero-0.1.0-x64.dmg"
