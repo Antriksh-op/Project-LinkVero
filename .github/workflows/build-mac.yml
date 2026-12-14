@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install --include=dev --ignore-scripts
+        run: rm -f package-lock.json && npm install --include=dev
       - name: Build packages
         run: npm run build
       - name: Package macOS DMG & ZIP
